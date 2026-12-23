@@ -1,24 +1,32 @@
 <?php
 
 function getPages(array $urls): array {
-  // Start curl.exe first so it runs alongside PHP cURL. PHP handles any job that couldn't start.
-  $jobs = startWindowsRequests($urls);
+  // Run system curl alongside PHP cURL. PHP handles any job that couldn't start.
+  $jobs = startSystemCurlRequests($urls);
   $remainingUrls = array_diff_key($urls, $jobs);
 
   $pages = fetchWithPhpCurl($remainingUrls);
-  $windowsPages = finishWindowsRequests($jobs);
+  $systemPages = finishSystemCurlRequests($jobs);
 
-  return $pages + $windowsPages;
+  return $pages + $systemPages;
 }
 
-function startWindowsRequests(array $urls): array {
-  $curl = getenv('SystemRoot') . '\System32\curl.exe';
-  if (PHP_OS_FAMILY !== 'Windows' || !is_file($curl) || !function_exists('proc_open')) {
+function startSystemCurlRequests(array $urls): array {
+  // These shops can return HTTP 403 to PHP cURL on the listed platforms.
+  $shops = ['csmegastore', 'csmegastore (page 2)'];
+  if (PHP_OS_FAMILY === 'Windows') {
+    $curl = getenv('SystemRoot') . '\System32\curl.exe';
+    $shops = ['cdon', 'compumail', ...$shops];
+  } elseif (PHP_OS_FAMILY === 'Linux') {
+    $curl = '/usr/bin/curl';
+  } else {
     return [];
   }
 
-  // These shops can return HTTP 403 to Windows PHP while accepting curl.exe.
-  $shops = ['cdon', 'compumail', 'csmegastore', 'csmegastore (page 2)'];
+  if (!function_exists('proc_open') || !is_executable($curl)) {
+    return [];
+  }
+
   $jobs = [];
 
   foreach ($shops as $shop) {
@@ -107,7 +115,7 @@ function fetchWithPhpCurl(array $urls): array {
   return $pages;
 }
 
-function finishWindowsRequests(array $jobs): array {
+function finishSystemCurlRequests(array $jobs): array {
   $pages = [];
 
   foreach ($jobs as $shop => [$process, $output]) {

@@ -38,6 +38,6 @@ The PHP endpoint returns the offers as JSON. App.svelte reads the update time fr
 
 Find the shop in [shops.php](public/php/shops.php) and follow its parser into [source/](public/php/source). For example, Webhallen's URL is in `shopUrls()`, its stock and price checks are in [`webhallen()`](public/php/source/api.php), and its sample response is in [tests/shops.php](tests/shops.php).
 
-Listings marked "via SweClockers" link to its price comparison page. On Windows, CDON, Compu-mail and CS Megastore use the system `curl.exe` when available. These sites may reject PHP cURL on some hosts.
+Listings marked "via SweClockers" link to its price comparison page. CS Megastore uses system curl on Linux (`/usr/bin/curl`) and Windows. CDON and Compu-mail also use it on Windows. PHP cURL handles these requests if system curl is unavailable.
 
 Run `npm run validate` for Svelte and `php tests/shops.php` for offline parser checks. With portable PHP on Windows, use `.\.tools\php\php.exe tests/shops.php`.
