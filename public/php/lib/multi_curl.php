@@ -6,7 +6,7 @@ function startWindowsRequests(array $urls): array {
   if (PHP_OS_FAMILY !== 'Windows' || !is_file($curl) || !function_exists('proc_open')) return [];
 
   $jobs = [];
-  foreach (['cdon', 'compumail', 'csmegastore'] as $shop) {
+  foreach (['cdon', 'compumail', 'csmegastore', 'csmegastore (page 2)'] as $shop) {
     if (!isset($urls[$shop])) continue;
     $args = [$curl, '-q', '--silent', '--fail', '--compressed', '--max-time', '8', $urls[$shop]];
     if ($shop === 'cdon') {
