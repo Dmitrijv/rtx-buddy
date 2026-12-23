@@ -1,6 +1,5 @@
 <?php
 
-require_once __DIR__ . '/lib/multi_curl.php';
 require_once __DIR__ . '/shops.php';
 
 const CACHE_SECONDS = 30;
@@ -24,23 +23,12 @@ if ($locked) {
   $snapshot = json_decode(stream_get_contents($cache), true);
 }
 
-$now = time();
-if (!$snapshot || $now - $snapshot['updated'] >= CACHE_SECONDS) {
-  $urls = shopUrls();
-  $pages = getPages($urls);
-
-  if (!$pages) {
+if (!$snapshot || time() - $snapshot['updated'] >= CACHE_SECONDS) {
+  $snapshot = fetchSnapshot();
+  if (!$snapshot) {
     http_response_code(502);
     exit('[]');
   }
-
-  // A shop that returned an empty catalogue is still reachable.
-  $missingPages = array_diff_key($urls, $pages);
-  $snapshot = [
-    'updated' => $now,
-    'unavailable' => array_keys($missingPages),
-    'cards' => parseCards($pages),
-  ];
 
   if ($locked) {
     rewind($cache);

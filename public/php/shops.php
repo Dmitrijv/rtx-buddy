@@ -1,11 +1,29 @@
 <?php
 
 require_once __DIR__ . '/lib/cards.php';
+require_once __DIR__ . '/lib/multi_curl.php';
 require_once __DIR__ . '/lib/next.php';
 require_once __DIR__ . '/source/api.php';
 require_once __DIR__ . '/source/comparisons.php';
 require_once __DIR__ . '/source/html.php';
 require_once __DIR__ . '/source/netonnet.php';
+
+function fetchSnapshot(): ?array {
+  $updated = time();
+  $urls = shopUrls();
+  $pages = getPages($urls);
+
+  if (!$pages) {
+    return null;
+  }
+
+  // A shop that returned an empty catalogue is still reachable.
+  return [
+    'updated' => $updated,
+    'unavailable' => array_keys(array_diff_key($urls, $pages)),
+    'cards' => parseCards($pages),
+  ];
+}
 
 // getPages() keeps these keys so parseCards() can pick the parser for each response.
 function shopUrls(): array {

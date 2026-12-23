@@ -3,7 +3,9 @@
   import BarSpinner from "./BarSpinner.svelte";
   import GpuTable from "./GpuTable.svelte";
 
-  const REFRESH_INTERVAL_MS = 30 * 1000;
+  export let staticPrices = false;
+
+  const REFRESH_INTERVAL_MS = (staticPrices ? 300 : 30) * 1000;
   const IN_STOCK = 1;
   const sek = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 });
 
@@ -21,6 +23,32 @@
     ? `${sek.format(cards[0].price)} kr – ${cards[0].name}`
     : "RTX 5090";
 
+  async function fetchPrices() {
+    const response = staticPrices
+      ? await fetch("cards.json", { cache: "no-cache" })
+      : await fetch("php/cards.php");
+
+    if (!response.ok) {
+      throw new Error(response.statusText);
+    }
+
+    const data = await response.json();
+    if (staticPrices) {
+      // Pages sets Last-Modified at deployment. Show when the scraper ran.
+      return {
+        offers: data.cards,
+        updated: new Date(data.updated * 1000),
+        unavailable: data.unavailable.join(", "),
+      };
+    }
+
+    return {
+      offers: data,
+      updated: new Date(response.headers.get("Last-Modified") || Date.now()),
+      unavailable: response.headers.get("X-Unavailable-Shops"),
+    };
+  }
+
   async function refresh() {
     if (loading) {
       return;
@@ -29,22 +57,14 @@
     loading = true;
 
     try {
-      const response = await fetch("php/cards.php");
-      if (!response.ok) {
-        throw new Error(response.statusText);
-      }
-
-      const offers = await response.json();
+      const { offers, updated, unavailable } = await fetchPrices();
       if (!Array.isArray(offers)) {
         throw new Error("Invalid price list");
       }
 
-      // A manual refresh can return cached prices. Show when PHP fetched them.
-      const lastModified = response.headers.get("Last-Modified") || Date.now();
-
       cards = offers;
-      lastUpdated = new Date(lastModified).toLocaleTimeString("sv-SE");
-      unavailableShops = response.headers.get("X-Unavailable-Shops");
+      lastUpdated = updated.toLocaleTimeString("sv-SE");
+      unavailableShops = unavailable;
       failed = false;
     } catch (error) {
       // Keep the last successful list visible until a refresh succeeds.

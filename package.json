@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "rollup -c",
+    "build:pages": "rollup -c --environment STATIC_PRICES:true",
     "dev": "rollup -c -w",
     "start": "node server.js",
     "validate": "svelte-check"

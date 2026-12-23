@@ -6,6 +6,7 @@ import typescript from "@rollup/plugin-typescript";
 import css from "rollup-plugin-css-only";
 
 const production = !process.env.ROLLUP_WATCH;
+const staticPrices = process.env.STATIC_PRICES === "true";
 
 if (!production) {
   const serve = require("./server");
@@ -18,7 +19,8 @@ export default {
     sourcemap: !production,
     format: "iife",
     name: "app",
-    file: "public/build/bundle.js",
+    file: staticPrices ? "_site/build/bundle.js" : "public/build/bundle.js",
+    intro: `const STATIC_PRICES = ${staticPrices};`,
   },
   plugins: [
     svelte({ compilerOptions: { dev: !production } }),
