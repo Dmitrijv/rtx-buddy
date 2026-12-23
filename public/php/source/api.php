@@ -29,10 +29,8 @@ function distributor(Cards $cards, string $shop, array $response): void {
   }
 }
 
-function cdonSearch(): CurlHandle {
-  $request = curl_init('https://search-bff.cdon.se/search/v2/result');
-  curl_setopt($request, CURLOPT_HTTPHEADER, ['Content-Type: application/json', 'market: SE', 'locale: sv-SE']);
-  curl_setopt($request, CURLOPT_POSTFIELDS, json_encode([
+function cdonSearch(): string {
+  return json_encode([
     'searchPhrase' => 'RTX 5090',
     'userId' => 'rtx-buddy',
     'personalizationEnabled' => false,
@@ -44,8 +42,7 @@ function cdonSearch(): CurlHandle {
       'type' => 'terms',
       'values' => ['Hemelektronik > Datorer > Datorkomponenter > Grafikkort'],
     ]],
-  ]));
-  return $request;
+  ]);
 }
 
 function cdon(Cards $cards, array $response): void {

@@ -7,22 +7,22 @@ require_once __DIR__ . '/source/comparisons.php';
 require_once __DIR__ . '/source/html.php';
 require_once __DIR__ . '/source/netonnet.php';
 
-function shopRequests(): array {
+function shopUrls(): array {
   $filter = rawurlencode('{"A00247":["NVIDIA GeForce RTX 5090"]}');
   return [
-    'webhallen' => curl_init('https://www.webhallen.com/api/productdiscovery/search/rtx%205090'),
-    'primlogic' => curl_init('https://api.primlogic.se/products?search=rtx%205090&limit=100'),
-    'multitech' => curl_init('https://api.multitech.se/products?search=rtx%205090&limit=100'),
-    'cdon' => cdonSearch(),
-    'komplett' => curl_init('https://www.komplett.se/search?q=5090'),
-    'netonnet' => curl_init('https://www.netonnet.se/search?query=RTX%205090'),
-    'sharkgaming' => curl_init('https://sharkgaming.se/datorkomponenter/grafikkort'),
-    'compliq' => curl_init('https://shop.compliq.se/search/ps_90?ffd=l-c-100095_36132&kw=rtx+5090'),
-    'compumail' => curl_init("https://compu-mail.se/sv/category/komponenter/grafikkort/nvidiagrafikkort?filters=$filter"),
-    'csmegastore' => curl_init('https://csmegastore.se/l/5444/alla-grafikkort?sq=rtx%205090&csstock=1'),
-    'sweclockers' => curl_init('https://priser.sweclockers.com/api/public/katalog/kategori?slug=grafikkort&market=se&model=rtx-5090'),
-    'prisjakt' => curl_init('https://www.prisjakt.nu/s/grafikkort-5090/'),
-    'pricerunner' => curl_init('https://www.pricerunner.se/cl/37/Grafikkort?attr_60534072=100018407&onlyInStock=true'),
+    'webhallen' => 'https://www.webhallen.com/api/productdiscovery/search/rtx%205090',
+    'primlogic' => 'https://api.primlogic.se/products?search=rtx%205090&limit=100',
+    'multitech' => 'https://api.multitech.se/products?search=rtx%205090&limit=100',
+    'cdon' => 'https://search-bff.cdon.se/search/v2/result',
+    'komplett' => 'https://www.komplett.se/search?q=5090',
+    'netonnet' => 'https://www.netonnet.se/search?query=RTX%205090',
+    'sharkgaming' => 'https://sharkgaming.se/datorkomponenter/grafikkort',
+    'compliq' => 'https://shop.compliq.se/search/ps_90?ffd=l-c-100095_36132&kw=rtx+5090',
+    'compumail' => "https://compu-mail.se/sv/category/komponenter/grafikkort/nvidiagrafikkort?filters=$filter",
+    'csmegastore' => 'https://csmegastore.se/l/5444/alla-grafikkort?sq=rtx%205090&csstock=1',
+    'sweclockers' => 'https://priser.sweclockers.com/api/public/katalog/kategori?slug=grafikkort&market=se&model=rtx-5090',
+    'prisjakt' => 'https://www.prisjakt.nu/s/grafikkort-5090/',
+    'pricerunner' => 'https://www.pricerunner.se/cl/37/Grafikkort?attr_60534072=100018407&onlyInStock=true',
   ];
 }
 

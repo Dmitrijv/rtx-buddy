@@ -1,9 +1,41 @@
 <?php
 
-function getPages(array $requests): array {
-  $multi = curl_multi_init();
+// These catalogues accept Windows curl but return HTTP 403 to the Windows PHP build.
+function startWindowsRequests(array $urls): array {
+  $curl = getenv('SystemRoot') . '\System32\curl.exe';
+  if (PHP_OS_FAMILY !== 'Windows' || !is_file($curl) || !function_exists('proc_open')) return [];
 
-  foreach ($requests as $request) {
+  $jobs = [];
+  foreach (['cdon', 'compumail', 'csmegastore'] as $shop) {
+    if (!isset($urls[$shop])) continue;
+    $args = [$curl, '-q', '--silent', '--fail', '--compressed', '--max-time', '8', $urls[$shop]];
+    if ($shop === 'cdon') {
+      array_push($args, '-H', 'market: SE', '-H', 'locale: sv-SE', '--json', cdonSearch());
+    }
+
+    // Let curl finish writing large pages while PHP waits for the other shops.
+    $output = tmpfile();
+    if (!$output) continue;
+    $process = proc_open($args, [1 => $output], $pipes);
+    if (!$process) continue;
+    $jobs[$shop] = [$process, $output];
+  }
+  return $jobs;
+}
+
+function getPages(array $urls): array {
+  $jobs = startWindowsRequests($urls);
+  $multi = curl_multi_init();
+  $requests = [];
+
+  foreach ($urls as $shop => $url) {
+    if (isset($jobs[$shop])) continue;
+
+    $request = curl_init($url);
+    if ($shop === 'cdon') {
+      curl_setopt($request, CURLOPT_HTTPHEADER, ['Content-Type: application/json', 'market: SE', 'locale: sv-SE']);
+      curl_setopt($request, CURLOPT_POSTFIELDS, cdonSearch());
+    }
     curl_setopt_array($request, [
       CURLOPT_RETURNTRANSFER => true,
       CURLOPT_ENCODING => '',
@@ -16,6 +48,7 @@ function getPages(array $requests): array {
       curl_setopt($request, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
     }
     curl_multi_add_handle($multi, $request);
+    $requests[$shop] = $request;
   }
 
   do {
@@ -33,6 +66,17 @@ function getPages(array $requests): array {
       error_log("$shop request failed ($status) " . curl_error($request));
     }
     curl_multi_remove_handle($multi, $request);
+  }
+
+  foreach ($jobs as $shop => [$process, $output]) {
+    $exitCode = proc_close($process);
+    if ($exitCode === 0) {
+      rewind($output);
+      $pages[$shop] = stream_get_contents($output);
+    } else {
+      error_log("$shop request failed (curl exit $exitCode)");
+    }
+    fclose($output);
   }
   return $pages;
 }
