@@ -16,6 +16,11 @@
     const model = name.split(/ - grafikkort - GeForce RTX 5090|, \d?x?HDMI/i)[0];
     return model.replace(/\b(?:GeForce )?RTX[ ™-]*5090\b/gi, "").trim() || name;
   }
+
+  function formatRestock(date, days) {
+    if (!date) return "";
+    return `${date} (${days} ${days === 1 ? "day" : "days"})`;
+  }
 </script>
 
 <table>
@@ -24,7 +29,6 @@
       <th>SEK</th>
       <th>Model</th>
       <th class="date">Restock</th>
-      <th class="date">Days</th>
       <th>Source</th>
     </tr>
   </thead>
@@ -33,11 +37,10 @@
       <tr>
         <td>
           <strong class:incoming={status === 2}>{sek.format(price)}</strong>
-          {#if restockDate}<small class="mobile">{restockDate}</small>{/if}
+          {#if restockDate}<small class="mobile">{formatRestock(restockDate, restockDays)}</small>{/if}
         </td>
         <td class="model"><a href={url} title={name}>{variant(name)}</a></td>
-        <td class="date">{restockDate}</td>
-        <td class="date">{restockDays}</td>
+        <td class="date">{formatRestock(restockDate, restockDays)}</td>
         <td>
           <a class="source" href={url}>
             {#if shopNames[source]}
