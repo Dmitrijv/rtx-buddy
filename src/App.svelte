@@ -96,18 +96,30 @@
       <strong class="incoming">{incoming} incoming</strong>
     </div>
 
-    <button
-      on:click={refresh}
-      disabled={loading}
-      title="Refresh prices"
-      aria-label="Refresh prices"
-    >
-      {#if loading}
-        <BarSpinner />
-      {:else}
-        {lastUpdated || "Retry"}
+    <div class="refresh">
+      {#if !failed && unavailableShops}
+        <span class="warning" role="status" tabindex="0">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3 22 21H2Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+            <path d="M12 9v5m0 3v.5" stroke="white" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <span role="tooltip">Couldn’t reach {unavailableShops}.</span>
+        </span>
       {/if}
-    </button>
+
+      <button
+        on:click={refresh}
+        disabled={loading}
+        title="Refresh prices"
+        aria-label="Refresh prices"
+      >
+        {#if loading}
+          <BarSpinner />
+        {:else}
+          {lastUpdated || "Retry"}
+        {/if}
+      </button>
+    </div>
   </div>
 </header>
 
@@ -116,8 +128,6 @@
     <p role="alert">
       Couldn’t refresh prices.{lastUpdated ? " Showing the last update." : ""}
     </p>
-  {:else if unavailableShops}
-    <p role="status">Couldn’t reach {unavailableShops}.</p>
   {/if}
 
   {#if cards.length}
@@ -138,7 +148,7 @@
     margin: auto;
   }
 
-  .summary, .counts {
+  .summary, .counts, .refresh {
     display: flex;
     align-items: center;
     gap: 1rem;
@@ -157,12 +167,44 @@
     color: #387631;
   }
 
-  .incoming {
+  .incoming, .warning {
     color: #956009;
   }
 
-  button {
+  .refresh {
+    position: relative;
     margin-left: auto;
+    gap: 8px;
+  }
+
+  .warning {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    cursor: help;
+  }
+
+  [role="tooltip"] {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: max-content;
+    max-width: min(300px, 100vw - 24px);
+    padding: 6px 10px;
+    border-radius: 5px;
+    background: #26394a;
+    color: white;
+    font-size: 0.875rem;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .warning:hover [role="tooltip"], .warning:focus [role="tooltip"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  button {
     border: 0;
     border-radius: 5px;
     background: #f1f4f6;
@@ -175,7 +217,7 @@
   }
 
   main {
-    margin-top: 20px;
+    margin-block: 20px;
     border-radius: 6px;
   }
 
@@ -200,7 +242,7 @@
     }
 
     main {
-      margin-top: 8px;
+      margin-block: 8px;
     }
   }
 </style>
