@@ -1,24 +1,25 @@
-/* Explicit. The unused palettes live in src/theme-palettes.css. */
+/* Charcoal. The unused palettes live in src/theme-palettes.css. */
 :root {
   color-scheme: dark;
-  --page: #171715;
-  --panel: #222222;
-  --raised: #2f2f2f;
-  --border: #373737;
-  --hover: #292929;
-  --button: #444341;
-  --text: #fef7ef;
-  --muted: #b6b3ae;
+  --page: #1e1e1e;
+  --panel: #27292b;
+  --raised: #323537;
+  --border: #3a3d3f;
+  --hover: #2d3533;
+  --button: #3c4042;
+  --text: #ffffff;
+  --muted: #a7aaac;
   --link: var(--text);
-  --accent: #d7f47e;
+  --accent: #83c6a9;
+  --title-mark: linear-gradient(#33604e, #499575);
   --stock: var(--accent);
   --incoming: var(--muted);
   --price: var(--text);
   --price-bg: var(--raised);
   --incoming-price: var(--incoming);
   --incoming-bg: var(--price-bg);
-  --best-price: var(--stock);
-  --best-price-bg: #3e422b;
+  --best-price: var(--text);
+  --best-price-bg: linear-gradient(120deg, #33604e, #408065);
   --numbers: "Cascadia Mono", Consolas, monospace;
 }
 

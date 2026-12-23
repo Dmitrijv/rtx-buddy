@@ -99,9 +99,9 @@
     <div class="refresh">
       {#if !failed && unavailableShops}
         <span class="warning" role="status" tabindex="0">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3 22 21H2Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-            <path d="M12 9v5m0 3v.5" stroke="var(--panel)" stroke-width="2" stroke-linecap="round" />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3 22 21H2Z M12 9v5m0 3v.5" />
           </svg>
           <span role="tooltip">Couldn’t reach {unavailableShops}.</span>
         </span>
@@ -175,7 +175,7 @@
     width: 5px;
     height: 0.76em;
     margin: 0 10px 0 2px;
-    background: var(--accent);
+    background: var(--title-mark);
     transform: skew(-15deg);
   }
 
@@ -213,7 +213,8 @@
     display: flex;
     align-items: center;
     align-self: stretch;
-    color: #f0c683;
+    padding-inline: 2px;
+    color: var(--muted);
     cursor: help;
   }
 

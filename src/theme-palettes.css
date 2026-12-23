@@ -1,6 +1,28 @@
 /* Reference only. To try a palette, paste its overrides at the end of
    the :root block in public/global.css. This file stays outside the build. */
 
+.explicit {
+  --page: #171715;
+  --panel: #222222;
+  --raised: #2f2f2f;
+  --border: #373737;
+  --hover: #292929;
+  --button: #444341;
+  --text: #fef7ef;
+  --muted: #b6b3ae;
+  --link: var(--text);
+  --accent: #d7f47e;
+  --title-mark: var(--accent);
+  --stock: var(--accent);
+  --incoming: var(--muted);
+  --price: var(--text);
+  --price-bg: var(--raised);
+  --incoming-price: var(--incoming);
+  --incoming-bg: var(--price-bg);
+  --best-price: var(--stock);
+  --best-price-bg: #3e422b;
+}
+
 .graphite {
   --page: #212121;
   --panel: #212121;
@@ -12,6 +34,7 @@
   --muted: #bdbdbd;
   --link: #f4f4f4;
   --accent: #f8f8f8;
+  --title-mark: var(--accent);
   --stock: #f5f5f5;
   --incoming: var(--muted);
   --price: var(--stock);
@@ -32,6 +55,7 @@
   --muted: #d8dee9;
   --link: #88c0d0;
   --accent: #88c0d0;
+  --title-mark: var(--accent);
   --stock: #a3be8c;
   --incoming: #ebcb8b;
   --price: var(--stock);
@@ -52,6 +76,7 @@
   --muted: #b4b4b4;
   --link: var(--text);
   --accent: #bdee63;
+  --title-mark: var(--accent);
   --stock: var(--accent);
   --incoming: #ffc53d;
   --price: var(--stock);
@@ -72,6 +97,7 @@
   --muted: #b7bdc8;
   --link: #79c0ff;
   --accent: #a5d6ff;
+  --title-mark: var(--accent);
   --stock: #56d364;
   --incoming: #f2cc60;
   --price: var(--stock);
@@ -92,6 +118,7 @@
   --muted: #a6adc8;
   --link: #b4befe;
   --accent: #cba6f7;
+  --title-mark: var(--accent);
   --stock: #a6e3a1;
   --incoming: #fab387;
   --price: var(--page);
@@ -113,6 +140,7 @@
   --muted: #d5c4a1;
   --link: #ebdbb2;
   --accent: #fabd2f;
+  --title-mark: var(--accent);
   --stock: #b8bb26;
   --incoming: #fe9b52;
   --price: var(--stock);
