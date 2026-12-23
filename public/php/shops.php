@@ -3,6 +3,7 @@
 require_once __DIR__ . '/lib/cards.php';
 require_once __DIR__ . '/lib/next.php';
 require_once __DIR__ . '/source/api.php';
+require_once __DIR__ . '/source/comparisons.php';
 require_once __DIR__ . '/source/html.php';
 require_once __DIR__ . '/source/netonnet.php';
 
@@ -19,6 +20,9 @@ function shopRequests(): array {
     'compliq' => curl_init('https://shop.compliq.se/search/ps_90?ffd=l-c-100095_36132&kw=rtx+5090'),
     'compumail' => curl_init("https://compu-mail.se/sv/category/komponenter/grafikkort/nvidiagrafikkort?filters=$filter"),
     'csmegastore' => curl_init('https://csmegastore.se/l/5444/alla-grafikkort?sq=rtx%205090&csstock=1'),
+    'sweclockers' => curl_init('https://priser.sweclockers.com/api/public/katalog/kategori?slug=grafikkort&market=se&model=rtx-5090'),
+    'prisjakt' => curl_init('https://www.prisjakt.nu/s/grafikkort-5090/'),
+    'pricerunner' => curl_init('https://www.pricerunner.se/cl/37/Grafikkort?attr_60534072=100018407&onlyInStock=true'),
   ];
 }
 
@@ -35,6 +39,9 @@ function parseCards(array $pages): array {
         'compliq' => compliq($cards, html($body)),
         'compumail' => compumail($cards, html($body)),
         'csmegastore' => csMegastore($cards, html($body)),
+        'sweclockers' => sweclockers($cards, json_decode($body, true)),
+        'prisjakt' => prisjakt($cards, html($body)),
+        'pricerunner' => priceRunner($cards, html($body)),
       };
     } catch (Throwable $error) {
       error_log("$shop response failed: " . $error->getMessage());

@@ -49,3 +49,27 @@ $list = ['itemListElement' => [['item' => $product], ['item' => $pc]]];
 $komplett = '<script type="application/ld+json">' . json_encode($list) . '</script>';
 $offers = parseCards(['komplett' => $komplett]);
 check(array_column($offers, 'price') == [38990], 'Only standalone cards from Komplett');
+
+$catalog = [
+  'ret' => [['id', 'Inet', 'SE', 'inet'], ['id', 'Proshop', 'DK', 'proshop']],
+  'stock' => ['slut', 'i_lager'],
+  'cond' => ['ny', 'begagnad'],
+  'prod' => [['id', 123, 'gpu', 'RTX 5090', 'MSI', null, null, null, null, null, 0, [
+    [30000, null, 0, 0, 0, 0],
+    [31000, null, 0, 1, 0, 1],
+    [32000, null, 0, 1, 0, 0],
+    [33000, null, 0, 1, 1, 0],
+  ]]],
+];
+$offers = parseCards(['sweclockers' => json_encode(['products' => $catalog])]);
+check(array_column($offers, 'price', 'source') == ['inet' => 32000, 'proshop' => 33000],
+  'Keep new stock from different shops sharing one comparison URL');
+
+$record = 'af:{"product":{"canonicalUrl":"/grafikkort/gpu","inventoryDetails":{"internet":{"status":1}},
+  "headline":{"nodes":[{"value":"RTX 5090"}]},"price":{"price":34000}}}';
+$html = '';
+foreach (str_split(str_replace("\n", '', $record), 75) as $chunk) {
+  $html .= '<script>self.__next_f.push(' . json_encode([1, $chunk]) . ')</script>';
+}
+$offers = parseCards(['netonnet' => $html, 'prisjakt' => '<html>Unavailable</html>']);
+check(array_column($offers, 'price') == [34000], 'Read split Next.js records independently of other shops');
