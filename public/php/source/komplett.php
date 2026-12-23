@@ -6,16 +6,16 @@ require_once __DIR__ . '/../lib/rtx_buddy_utils.php';
 function getKomplettCards() {
 
   $blacklist = [];
-  $blacklist[1187638] = true;
-  $blacklist[1191133] = true; // MSI GeForce RTX 3080 SEA HAWK X 10G LHR
+  // $blacklist[1187638] = true;
+  // $blacklist[1191133] = true; // MSI GeForce RTX 3080 SEA HAWK X 10G LHR
 
   $cards = [];
   
-  $html = file_get_html("https://www.komplett.se/search?q=rtx%203080&nlevel=10000%C2%A728003%C2%A710412&sort=PriceDesc%3ADESCENDING&stockStatus=InStock");
+  $html = file_get_html("https://www.komplett.se/search?q=3080&list_view=list");
   
-  foreach($html->find('div.product-list-item') as $listItem) {
+  foreach($html->find('komplett-product-card') as $listItem) {
 
-    $a = $listItem->find('a.product-link', 0);
+    $a = $listItem->find('a.container auto-layout', 0);
 
     $url = $a->href;
 
