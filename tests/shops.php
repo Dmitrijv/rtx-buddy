@@ -65,11 +65,38 @@ $offers = parseCards(['sweclockers' => json_encode(['products' => $catalog])]);
 check(array_column($offers, 'price', 'source') == ['inet' => 32000, 'proshop' => 33000],
   'Keep new stock from different shops sharing one comparison URL');
 
-$record = 'af:{"product":{"canonicalUrl":"/grafikkort/gpu","inventoryDetails":{"internet":{"status":1}},
-  "headline":{"nodes":[{"value":"RTX 5090"}]},"price":{"price":34000}}}';
-$html = '';
-foreach (str_split(str_replace("\n", '', $record), 75) as $chunk) {
-  $html .= '<script>self.__next_f.push(' . json_encode([1, $chunk]) . ')</script>';
+function nextPage(array $data): string {
+  $record = 'af:' . json_encode($data);
+  $html = '';
+  foreach (str_split($record, 75) as $chunk) {
+    $html .= '<script>self.__next_f.push(' . json_encode([1, $chunk]) . ')</script>';
+  }
+  return $html;
 }
-$offers = parseCards(['netonnet' => $html, 'prisjakt' => '<html>Unavailable</html>']);
-check(array_column($offers, 'price') == [34000], 'Read split Next.js records independently of other shops');
+
+$netonnet = [
+  'canonicalUrl' => '/grafikkort/gpu', 'inventoryDetails' => ['internet' => ['status' => 1]],
+  'headline' => ['nodes' => [['value' => 'RTX 5090']]], 'price' => ['price' => 34000],
+];
+$prisjakt = [
+  'product' => ['category' => ['categoryName' => 'Grafikkort'], 'name' => 'RTX 5090', 'productLink' => '/gpu'],
+  'offer' => ['stockStatus' => 'in_stock', 'condition' => 'new', 'price' => 32000],
+];
+$new = [
+  'name' => 'RTX 5090', 'url' => '/gpu', 'outOfStock' => false, 'condition' => 'NEW',
+  'lowestPrice' => ['currency' => 'SEK', 'amount' => 33000],
+];
+$used = array_replace($new, ['condition' => 'USED', 'url' => '/used']);
+$query = ['queryKey' => ['cl-list-data-query']];
+$query['state']['data']['pages'][] = ['products' => [$new, $used]];
+$priceRunner = json_encode(['__DEHYDRATED_QUERY_STATE__' => ['queries' => [$query]]]);
+
+$offers = parseCards([
+  'netonnet' => nextPage(['product' => $netonnet]),
+  'prisjakt' => nextPage(['productCardData' => ['data' => $prisjakt]]),
+  'pricerunner' => '<script id="initial_payload">' . $priceRunner . '</script>',
+  'komplett' => '<html>Unavailable</html>',
+]);
+check(array_column($offers, 'source') === ['prisjakt', 'pricerunner', 'netonnet'],
+  'Read split Next.js records and exclude used offers even when another catalogue is missing');
+check(array_column($offers, 'price') == [32000, 33000, 34000], 'Comparison prices in SEK');
