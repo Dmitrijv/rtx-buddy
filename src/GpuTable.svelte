@@ -1,44 +1,53 @@
 <script>
-  export let cardList = [];
+  export let cards;
+  export let sek;
 
-  function getClassByStatus(status) {
-    if (status <= 1) return "in-stock";
-    else if (status == 2) return "incoming";
-    return "sold-out";
-  }
+  const shopNames = {
+    csmegastore: "CS Megastore",
+    proshop: "Proshop",
+    alina: "Alina",
+    databyran: "Databyrån",
+    ocnu: "OC.nu",
+    buyn: "Buyn",
+    power: "Power",
+  };
 
-  function truncate(str, n) {
-    return str.length > n ? str.substr(0, n - 1) + "&hellip;" : str;
+  function variant(name) {
+    const model = name.split(/ - grafikkort - GeForce RTX 5090|, \d?x?HDMI/i)[0];
+    return model.replace(/\b(?:GeForce )?RTX[ ™-]*5090\b/gi, "").trim() || name;
   }
 </script>
 
-<!-- GPU Table -->
-<table class="table table-sm table-hover">
+<table>
   <thead>
     <tr>
-      <th scope="col">SEK</th>
-      <th scope="col">Model</th>
-      <th scope="col" class="d-none d-sm-table-cell">Restock</th>
-      <th scope="col" class="d-none d-sm-table-cell">Days</th>
-      <th scope="col" class="d-none d-sm-table-cell">Store</th>
+      <th>SEK</th>
+      <th>Model</th>
+      <th class="date">Restock</th>
+      <th class="date">Days</th>
+      <th>Source</th>
     </tr>
   </thead>
-  <tbody class="inet-gpu-tbody">
-    {#each cardList as { id, url, price, name, qty, status, restockDate, restockDays, source }, i}
+  <tbody>
+    {#each cards as { url, name, price, status, restockDate, restockDays, source }}
       <tr>
         <td>
-          <span class={getClassByStatus(status)}>{new Intl.NumberFormat("en-IN").format(Math.floor(price))}</span>
+          <strong class:incoming={status === 2}>{sek.format(price)}</strong>
+          {#if restockDate}<small class="mobile">{restockDate}</small>{/if}
         </td>
-        <td><a href={url}>{@html truncate(name, 21).replace("Ti", "<strong>Ti</strong>")}</a></td>
-        <td class="d-none d-sm-table-cell">{restockDate}</td>
-        <td class="d-none d-sm-table-cell">{restockDays}</td>
-        <td class="d-none d-sm-table-cell logo-cell">
-          <a href={url}>
-            <img
-              class="source-logo {source == 'prisjakt' ? 'bg-prisjakt' : ''}"
-              src={`image/svg/logo-${source}.svg`}
-              alt={source}
-            />
+        <td class="model"><a href={url} title={name}>{variant(name)}</a></td>
+        <td class="date">{restockDate}</td>
+        <td class="date">{restockDays}</td>
+        <td>
+          <a class="source" href={url}>
+            {#if shopNames[source]}
+              {shopNames[source]}
+            {:else}
+              <img class:prisjakt={source === "prisjakt"} src={`image/svg/logo-${source}.svg`} alt={source} />
+            {/if}
+            {#if url.startsWith("https://priser.sweclockers.com/")}
+              <small>via SweClockers</small>
+            {/if}
           </a>
         </td>
       </tr>
@@ -46,51 +55,56 @@
   </tbody>
 </table>
 
-<style lang="scss">
-  .table-hover > tbody > tr:hover {
-    --bs-table-accent-bg: none !important;
-    background-color: whitesmoke !important;
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
   }
 
-  span {
-    padding: 2px 4px;
+  th, td {
+    border-bottom: 1px solid #e5e9ec;
+    padding: 8px 12px;
+    white-space: nowrap;
   }
 
-  .logo-cell {
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
+  th { color: #516170; }
+  tbody tr:hover { background: #f7fafb; }
+
+  .model {
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
-  .bg-prisjakt {
-    background: rgb(0, 173, 219);
-  }
-
-  .in-stock {
-    font-weight: bold;
-    color: white;
-    background-color: rgb(139, 170, 98);
-  }
-
-  .incoming {
-    font-weight: bold;
-    color: white;
-    background-color: rgb(222, 186, 90);
-  }
-
-  .sold-out {
-    font-weight: bold;
-    color: white;
-    background-color: rgb(164, 68, 65);
-  }
-
-  a {
-    text-decoration: none;
-  }
-
-  img.source-logo {
-    max-height: 16px;
-    max-width: 50px;
+  strong {
+    background: #e3f3df;
+    color: #285d26;
+    padding: 3px 6px;
     border-radius: 4px;
+  }
+
+  .incoming { color: #815000; background: #fff0c9; }
+  a { text-decoration: none; color: #14528e; }
+  a:hover { text-decoration: underline; }
+  .source { color: inherit; font-weight: 600; }
+
+  small {
+    display: block;
+    font-weight: normal;
+    color: #526170;
+    margin-top: 3px;
+  }
+
+  img { max-height: 18px; max-width: 72px; vertical-align: middle; }
+  .prisjakt { background: #00addb; }
+  .mobile { display: none; }
+
+  @media (max-width: 660px) {
+    .date { display: none; }
+    .mobile { display: block; }
+    th, td { padding: 8px 5px; }
+    .source { font-size: 0.8rem; }
   }
 </style>

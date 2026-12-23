@@ -1,159 +1,124 @@
 <script>
-  import { onMount, onDestroy } from "svelte";
+  import { onMount } from "svelte";
   import BarSpinner from "./BarSpinner.svelte";
   import GpuTable from "./GpuTable.svelte";
 
-  export let cardList = [];
-  export let inStockCount = 0;
-  export let incomingCount = 0;
-  export let timestamp = "loading";
-  export let loading = true;
-  export let refreshing = false;
+  const sek = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 });
+  let cards = [];
+  let updated = "";
+  let loading = false;
+  let failed = false;
 
-  async function updateCardList(isRefresh = false) {
-    if (refreshing) return;
-    refreshing = isRefresh;
-    const now = new Date().toLocaleTimeString("en-US", { hour12: false, hour: "numeric", minute: "numeric" });
-    await fetch("php/cards.php")
-      .then((res) => res.json())
-      .then((data) => {
-        cardList = data;
-        inStockCount = cardList.filter((c) => c.status <= 1).length;
-        incomingCount = cardList.length - inStockCount;
-        loading = false;
-        refreshing = false;
-        updateDocumentTitle(cardList);
-        timestamp = now;
-      })
-      .catch((error) => {
-        console.error("Network request error: ", error);
-        cardList = [];
-        loading = false;
-        refreshing = false;
-        timestamp = "ERR";
-      });
-  }
+  $: inStock = cards.filter(card => card.status <= 1).length;
+  $: incoming = cards.length - inStock;
 
-  function updateDocumentTitle(cardList) {
-    if (cardList.length > 0 && cardList[0].status <= 1) {
-      const bestCard = cardList[0];
-      const bestPrice = new Intl.NumberFormat("en-IN").format(Math.floor(bestCard.price));
-      document.title = `${bestPrice} - ${bestCard.name}`;
-    } else {
-      document.title = "RTX 3080";
+  async function refresh() {
+    if (loading) return;
+    loading = true;
+    try {
+      const response = await fetch("php/cards.php");
+      if (!response.ok) throw new Error(response.statusText);
+
+      const offers = await response.json();
+      if (!Array.isArray(offers)) throw new Error("Invalid price list");
+
+      cards = offers;
+      updated = new Date().toLocaleTimeString("sv-SE");
+      failed = false;
+    } catch (error) {
+      console.error("Could not load prices", error);
+      failed = true;
+    } finally {
+      loading = false;
     }
   }
 
-  let interval;
-
-  onMount(async () => {
-    await updateCardList();
-    interval = setInterval(async () => {
-      await updateCardList(true);
-    }, 30000);
+  onMount(() => {
+    refresh();
+    const timer = setInterval(refresh, 30000);
+    return () => clearInterval(timer);
   });
-
-  onDestroy(() => clearInterval(interval));
 </script>
 
-<main>
-  <!-- Header <span class="tracked-model-label">RTX 3080</span> -->
-  <div class="nav-container">
-    <div class="nav">
-      <h1>
-        <span class="tracked-model-label">RTX 3080</span>
-        <span class="in-stock">{inStockCount}</span> / <span class="incoming">{incomingCount}</span>
-      </h1>
-      <div class="btn btn-light shadow-none">
-        {#if refreshing}
-          <BarSpinner bars={4} />
-        {:else}
-          {timestamp}
-        {/if}
-      </div>
+<svelte:head>
+  <title>{inStock ? `${sek.format(cards[0].price)} kr – ${cards[0].name}` : "RTX 5090"}</title>
+</svelte:head>
+
+<header>
+  <div class="summary">
+    <h1>RTX 5090</h1>
+    <div class="counts">
+      <strong>{inStock} in stock</strong>
+      <strong class="incoming">{incoming} incoming</strong>
     </div>
+    <button on:click={refresh} disabled={loading} title="Refresh prices" aria-label="Refresh prices">
+      {#if loading}<BarSpinner />{:else}{updated || "Retry"}{/if}
+    </button>
   </div>
-  <!-- Table -->
-  <div class="table-container">
-    {#if loading}
-      <div class="table-spinner">
-        <BarSpinner bars={5} />
-      </div>
-    {:else}
-      <GpuTable {cardList} />
-    {/if}
-  </div>
+</header>
+
+<main>
+  {#if failed}
+    <p role="alert">Couldn’t refresh prices.{updated ? " Showing the last update." : ""}</p>
+  {/if}
+  {#if cards.length}
+    <GpuTable {cards} {sek} />
+  {:else if !failed}
+    <p>{loading ? "Checking prices…" : "No RTX 5090 offers available."}</p>
+  {/if}
 </main>
 
-<style lang="scss">
-  .tracked-model-label {
-    @media (max-width: 576px) {
-      display: none;
-    }
+<style>
+  header, main {
+    background: white;
+    box-shadow: 0 2px 6px #20304012;
   }
 
-  .nav-container {
-    background-color: white;
-    margin-bottom: 30px;
-    box-shadow: 0 -0.4rem 0.4rem 0.2rem rgb(0 0 0 / 50%);
-    padding: 0.25rem;
+  .summary, main {
+    max-width: 860px;
+    margin: auto;
   }
 
-  .nav {
+  .summary, .counts {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-
-    width: 100%;
-    max-width: 650px;
-    padding: 4px;
-    margin: 0 auto;
+    gap: 1rem;
   }
 
-  .btn-light {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 86px;
-    height: 34px;
-    cursor: default;
-  }
+  .summary { padding: 12px; }
 
-  .nav h1 {
-    font-size: 26px;
-    line-height: 1.3;
-    color: #323c46;
-    padding: 0;
+  h1 {
     margin: 0;
-    text-align: left;
+    font-size: 1.4rem;
   }
 
-  .table-spinner {
-    padding: 20px 0;
+  .counts { color: #387631; }
+  .incoming { color: #956009; }
+
+  button {
+    margin-left: auto;
+    border: 0;
+    border-radius: 5px;
+    background: #f1f4f6;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    width: 84px;
+    height: 34px;
+    cursor: pointer;
   }
 
-  .table-container {
-    width: 100%;
-    max-width: 650px;
-    box-shadow: rgba(149, 157, 165, 0.15) 0px 3px 6px 0px;
-    background-color: white;
-    margin: 10px auto;
-    padding: 4px;
+  main {
+    margin-top: 20px;
     border-radius: 6px;
   }
 
-  .in-stock {
-    font-weight: bold;
-    color: rgb(139, 170, 98);
-  }
+  p { text-align: center; padding: 1rem; }
+  [role="alert"] { color: #a22d22; }
 
-  .incoming {
-    font-weight: bold;
-    color: rgb(222, 186, 90);
+  @media (max-width: 540px) {
+    .summary { flex-wrap: wrap; gap: 6px; }
+    .counts { order: 1; width: 100%; }
+    main { margin-top: 8px; }
   }
-
-  // .sold-out {
-  //   font-weight: bold;
-  //   color: rgb(164, 68, 65);
-  // }
 </style>

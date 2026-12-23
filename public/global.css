@@ -2,14 +2,10 @@
   box-sizing: border-box;
 }
 
-html,
-body,
-main {
-  font-family: monospace;
-  font-size: 1rem;
-  background-color: #f3f3f3;
-}
-
 body {
+  margin: 0;
   overflow-y: scroll;
+  background: #f3f5f7;
+  color: #26394a;
+  font: 15px/1.4 system-ui, sans-serif;
 }
