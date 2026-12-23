@@ -1,50 +1,96 @@
 <?php
 
 final class Cards {
+  private const IN_STOCK = 1;
+  private const INCOMING = 2;
+
   private array $offers = [];
 
-  public function add(string $source, string $name, string $url, $price, ?string $restock = null): void {
+  // Parsers omit the restock date for in-stock offers.
+  public function add(
+    string $source,
+    string $name,
+    string $url,
+    $price,
+    ?string $restock = null
+  ): void {
     $name = trim(preg_replace('/\s+/u', ' ', $name));
-    if (!preg_match('/\bRTX[ ™-]*5090\b/iu', $name)) return;
-    if (preg_match('/\b(AI BOX|XG Mobile|laptop|vattenblock|GPU[- ]block|backplate|riser|kabel)\b/i', $name)) return;
-    if (!str_starts_with($url, 'https://') || !filter_var($url, FILTER_VALIDATE_URL)) return;
-    if (!is_numeric($price) || $price <= 0) return;
 
-    $price = round($price, 2);
-    $status = 1;
-    $restockDate = '';
-    $restockDays = '';
-
-    if ($restock !== null) {
-      // Swedish shops can report midnight in Stockholm as the previous evening in UTC.
-      $zone = new DateTimeZone('Europe/Stockholm');
-      $today = new DateTimeImmutable('today', $zone);
-      if (!preg_match('/^\d{4}-\d{2}-\d{2}/', $restock)) return;
-      try {
-        $date = new DateTimeImmutable($restock, $zone);
-      } catch (DateMalformedStringException) {
-        return;
-      }
-      if (DateTimeImmutable::getLastErrors()) return;
-      $date = $date->setTimezone($zone)->setTime(0, 0);
-      if ($date <= $today) return;
-
-      $status = 2;
-      $restockDate = $date->format('Y-m-d');
-      $restockDays = $today->diff($date)->days;
+    if (!preg_match('/\bRTX[ ™-]*5090\b/iu', $name)) {
+      return;
     }
 
-    $this->offers["$source $url"] = compact(
-      'source', 'name', 'url', 'price', 'status', 'restockDate', 'restockDays'
-    );
+    // Search results also include laptops and accessories with the GPU in the title.
+    $excluded = '/\b(AI BOX|XG Mobile|laptop|vattenblock|GPU[- ]block|backplate|riser|kabel)\b/i';
+    if (preg_match($excluded, $name)) {
+      return;
+    }
+
+    if (!str_starts_with($url, 'https://') || !filter_var($url, FILTER_VALIDATE_URL)) {
+      return;
+    }
+
+    if (!is_numeric($price) || $price <= 0) {
+      return;
+    }
+
+    $card = [
+      'source' => $source,
+      'name' => $name,
+      'url' => $url,
+      'price' => round($price, 2),
+      'status' => self::IN_STOCK,
+      'restockDate' => '',
+      'restockDays' => '',
+    ];
+
+    if ($restock !== null) {
+      $zone = new DateTimeZone('Europe/Stockholm');
+      $today = new DateTimeImmutable('today', $zone);
+      $date = $this->parseRestockDate($restock, $zone);
+
+      if (!$date || $date <= $today) {
+        return;
+      }
+
+      $card['status'] = self::INCOMING;
+      $card['restockDate'] = $date->format('Y-m-d');
+      $card['restockDays'] = $today->diff($date)->days;
+    }
+
+    // Shops can share a SweClockers URL. Only deduplicate within the same shop.
+    $this->offers["$source $url"] = $card;
+  }
+
+  private function parseRestockDate(string $restock, DateTimeZone $zone): ?DateTimeImmutable {
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}/', $restock)) {
+      return null;
+    }
+
+    try {
+      $date = new DateTimeImmutable($restock, $zone);
+    } catch (DateMalformedStringException) {
+      return null;
+    }
+
+    // PHP accepts dates like February 31 and rolls them into March with a warning.
+    if (DateTimeImmutable::getLastErrors()) {
+      return null;
+    }
+
+    // Midnight in Stockholm can arrive as the previous evening in UTC.
+    return $date->setTimezone($zone)->setTime(0, 0);
   }
 
   public function sorted(): array {
     $cards = array_values($this->offers);
+
+    // PHP compares the fields from left to right. In-stock cards tie on date, so price comes next.
     usort($cards, static fn($a, $b) =>
       [$a['status'], $a['restockDate'], $a['price'], $a['name']] <=>
       [$b['status'], $b['restockDate'], $b['price'], $b['name']]
     );
+
     return $cards;
   }
 }

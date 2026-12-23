@@ -1,27 +1,48 @@
 <?php
 
-// Next.js splits the page data across script tags, sometimes in the middle of a record.
 function nextData(Dom\HTMLDocument $page, string $key): Generator {
   $prefix = 'self.__next_f.push(';
   $stream = '';
+
+  // Next.js can split a record across several <script> tags. Join the text chunks first.
   foreach ($page->querySelectorAll('script') as $script) {
     $text = $script->textContent;
-    if (!str_starts_with($text, $prefix)) continue;
+    if (!str_starts_with($text, $prefix)) {
+      continue;
+    }
 
-    $chunk = json_decode(substr($text, strlen($prefix), -1), true);
-    if (($chunk[0] ?? null) === 1) $stream .= $chunk[1];
+    // self.__next_f.push([1, "..."]) carries a piece of the text stream.
+    $json = substr($text, strlen($prefix), -1);
+    $chunk = json_decode($json, true);
+
+    if (($chunk[0] ?? null) === 1) {
+      $stream .= $chunk[1];
+    }
   }
 
+  // Each record starts with an ID, for example af:{"product":{...}}.
+  $field = '"' . $key . '":';
+
   foreach (explode("\n", $stream) as $line) {
-    if (!str_contains($line, '"' . $key . '":')) continue;
-    $record = json_decode(explode(':', $line, 2)[1], true);
-    if (is_array($record)) yield from nestedObjects($record, $key);
+    if (!str_contains($line, $field)) {
+      continue;
+    }
+
+    [, $json] = explode(':', $line, 2);
+    $record = json_decode($json, true);
+
+    if (is_array($record)) {
+      yield from nestedObjects($record, $key);
+    }
   }
 }
 
 function nestedObjects(array $data, string $key): Generator {
   foreach ($data as $field => $value) {
-    if (!is_array($value)) continue;
+    if (!is_array($value)) {
+      continue;
+    }
+
     if ($field === $key) {
       yield $value;
     } else {

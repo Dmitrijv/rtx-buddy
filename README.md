@@ -14,11 +14,21 @@ npm run build
 npm start
 ```
 
-Open [localhost](http://127.0.0.1:8080). Use `npm run dev` for live reload. To deploy, serve `public/` with PHP after building.
+Open [localhost](http://127.0.0.1:8080). Use `npm run dev` for live reload. Both commands use [server.js](server.js) to serve `public/` with PHP. To deploy, serve the same directory with PHP after building.
+
+## How a refresh works
+
+[`main.ts`](src/main.ts) mounts [App.svelte](src/App.svelte). Its `refresh()` function calls [php/cards.php](public/php/cards.php) on page load, every 30 seconds and when you click the refresh button. PHP shares a 30-second cache across visitors.
+
+When the cache expires, [`shopUrls()`](public/php/shops.php) supplies the URLs and [`getPages()`](public/php/lib/multi_curl.php) fetches them in parallel. [`parseCards()`](public/php/shops.php) uses each shop's key to pick its parser.
+
+Each parser passes offers to [`Cards::add()`](public/php/lib/cards.php), which filters out unrelated products, checks restock dates and removes duplicates within a shop. `Cards::sorted()` sets the row order for [GpuTable.svelte](src/GpuTable.svelte).
+
+PHP returns the offers as JSON. App.svelte reads the update time from `Last-Modified` and any unreachable shops from `X-Unavailable-Shops`. If the refresh fails, the previous prices stay on screen.
 
 ## Update a shop
 
-[shops.php](public/php/shops.php) pairs each request with a parser in [source/](public/php/source). [Cards](public/php/lib/cards.php) filters, deduplicates and sorts the results. Requests run in parallel and share a 30-second cache.
+Find the shop in [shops.php](public/php/shops.php) and follow its parser into [source/](public/php/source). For example, Webhallen's URL is in `shopUrls()`, its stock and price checks are in [`webhallen()`](public/php/source/api.php), and its sample response is in [tests/shops.php](tests/shops.php).
 
 Listings marked "via SweClockers" link to its price comparison page. On Windows, CDON, Compu-mail and CS Megastore use the system `curl.exe` when available. These sites may reject PHP cURL on some hosts.
 

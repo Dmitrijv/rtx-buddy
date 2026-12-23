@@ -7,7 +7,10 @@ import css from "rollup-plugin-css-only";
 
 const production = !process.env.ROLLUP_WATCH;
 
-if (!production) require("./server")();
+if (!production) {
+  const serve = require("./server");
+  serve();
+}
 
 export default {
   input: "src/main.ts",

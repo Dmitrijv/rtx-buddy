@@ -3,31 +3,51 @@
   import BarSpinner from "./BarSpinner.svelte";
   import GpuTable from "./GpuTable.svelte";
 
+  const REFRESH_INTERVAL_MS = 30 * 1000;
+  const IN_STOCK = 1;
   const sek = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 });
+
   let cards = [];
-  let updated = "";
-  let unavailable = "";
+  let lastUpdated = "";
+  let unavailableShops = "";
   let loading = false;
   let failed = false;
 
-  $: inStock = cards.filter(card => card.status <= 1).length;
+  $: inStock = cards.filter(card => card.status <= IN_STOCK).length;
   $: incoming = cards.length - inStock;
 
+  // Cards::sorted() puts the cheapest in-stock offer first.
+  $: title = inStock
+    ? `${sek.format(cards[0].price)} kr – ${cards[0].name}`
+    : "RTX 5090";
+
   async function refresh() {
-    if (loading) return;
+    if (loading) {
+      return;
+    }
+
     loading = true;
+
     try {
       const response = await fetch("php/cards.php");
-      if (!response.ok) throw new Error(response.statusText);
+      if (!response.ok) {
+        throw new Error(response.statusText);
+      }
 
       const offers = await response.json();
-      if (!Array.isArray(offers)) throw new Error("Invalid price list");
+      if (!Array.isArray(offers)) {
+        throw new Error("Invalid price list");
+      }
+
+      // A manual refresh can return cached prices. Show when PHP fetched them.
+      const lastModified = response.headers.get("Last-Modified") || Date.now();
 
       cards = offers;
-      updated = new Date(response.headers.get("Last-Modified") || Date.now()).toLocaleTimeString("sv-SE");
-      unavailable = response.headers.get("X-Unavailable-Shops");
+      lastUpdated = new Date(lastModified).toLocaleTimeString("sv-SE");
+      unavailableShops = response.headers.get("X-Unavailable-Shops");
       failed = false;
     } catch (error) {
+      // Keep the last successful list visible until a refresh succeeds.
       console.error("Could not load prices", error);
       failed = true;
     } finally {
@@ -37,34 +57,49 @@
 
   onMount(() => {
     refresh();
-    const timer = setInterval(refresh, 30000);
+
+    const timer = setInterval(refresh, REFRESH_INTERVAL_MS);
     return () => clearInterval(timer);
   });
 </script>
 
 <svelte:head>
-  <title>{inStock ? `${sek.format(cards[0].price)} kr – ${cards[0].name}` : "RTX 5090"}</title>
+  <title>{title}</title>
 </svelte:head>
 
 <header>
   <div class="summary">
     <h1>RTX 5090</h1>
+
     <div class="counts">
       <strong>{inStock} in stock</strong>
       <strong class="incoming">{incoming} incoming</strong>
     </div>
-    <button on:click={refresh} disabled={loading} title="Refresh prices" aria-label="Refresh prices">
-      {#if loading}<BarSpinner />{:else}{updated || "Retry"}{/if}
+
+    <button
+      on:click={refresh}
+      disabled={loading}
+      title="Refresh prices"
+      aria-label="Refresh prices"
+    >
+      {#if loading}
+        <BarSpinner />
+      {:else}
+        {lastUpdated || "Retry"}
+      {/if}
     </button>
   </div>
 </header>
 
 <main>
   {#if failed}
-    <p role="alert">Couldn’t refresh prices.{updated ? " Showing the last update." : ""}</p>
-  {:else if unavailable}
-    <p role="status">Couldn’t reach {unavailable}.</p>
+    <p role="alert">
+      Couldn’t refresh prices.{lastUpdated ? " Showing the last update." : ""}
+    </p>
+  {:else if unavailableShops}
+    <p role="status">Couldn’t reach {unavailableShops}.</p>
   {/if}
+
   {#if cards.length}
     <GpuTable {cards} {sek} />
   {:else if !failed}
@@ -89,15 +124,22 @@
     gap: 1rem;
   }
 
-  .summary { padding: 12px; }
+  .summary {
+    padding: 12px;
+  }
 
   h1 {
     margin: 0;
     font-size: 1.4rem;
   }
 
-  .counts { color: #387631; }
-  .incoming { color: #956009; }
+  .counts {
+    color: #387631;
+  }
+
+  .incoming {
+    color: #956009;
+  }
 
   button {
     margin-left: auto;
@@ -117,12 +159,28 @@
     border-radius: 6px;
   }
 
-  p { text-align: center; padding: 1rem; }
-  [role="alert"] { color: #a22d22; }
+  p {
+    text-align: center;
+    padding: 1rem;
+  }
+
+  [role="alert"] {
+    color: #a22d22;
+  }
 
   @media (max-width: 540px) {
-    .summary { flex-wrap: wrap; gap: 6px; }
-    .counts { order: 1; width: 100%; }
-    main { margin-top: 8px; }
+    .summary {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .counts {
+      order: 1;
+      width: 100%;
+    }
+
+    main {
+      margin-top: 8px;
+    }
   }
 </style>
