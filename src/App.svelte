@@ -6,6 +6,7 @@
   const sek = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 });
   let cards = [];
   let updated = "";
+  let unavailable = "";
   let loading = false;
   let failed = false;
 
@@ -23,7 +24,8 @@
       if (!Array.isArray(offers)) throw new Error("Invalid price list");
 
       cards = offers;
-      updated = new Date().toLocaleTimeString("sv-SE");
+      updated = new Date(response.headers.get("Last-Modified") || Date.now()).toLocaleTimeString("sv-SE");
+      unavailable = response.headers.get("X-Unavailable-Shops");
       failed = false;
     } catch (error) {
       console.error("Could not load prices", error);
@@ -60,6 +62,8 @@
 <main>
   {#if failed}
     <p role="alert">Couldn’t refresh prices.{updated ? " Showing the last update." : ""}</p>
+  {:else if unavailable}
+    <p role="status">Couldn’t reach {unavailable}.</p>
   {/if}
   {#if cards.length}
     <GpuTable {cards} {sek} />
