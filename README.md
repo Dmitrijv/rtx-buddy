@@ -2,6 +2,8 @@
 
 Tracks desktop RTX 5090 prices in Sweden. In-stock listings come first, sorted by price in SEK. Incoming cards follow by restock date. Comparison sites can list the same offer as a shop.
 
+![RTX Buddy showing RTX 5090 prices in SEK and upcoming restock dates](docs/preview.png)
+
 ## Run locally
 
 Install Node.js with npm and PHP 8.4 or newer with DOM and cURL enabled. Put PHP on your PATH or use `.tools/php/php.exe` on Windows.
