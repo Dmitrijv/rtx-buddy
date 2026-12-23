@@ -1,0 +1,123 @@
+/* Reference only. To try a palette, paste its overrides at the end of
+   the :root block in public/global.css. This file stays outside the build. */
+
+.graphite {
+  --page: #212121;
+  --panel: #212121;
+  --raised: #282828;
+  --border: #303030;
+  --hover: #292929;
+  --button: var(--raised);
+  --text: #f8f8f8;
+  --muted: #bdbdbd;
+  --link: #f4f4f4;
+  --accent: #f8f8f8;
+  --stock: #f5f5f5;
+  --incoming: var(--muted);
+  --price: var(--stock);
+  --price-bg: #303030;
+  --incoming-bg: var(--price-bg);
+  --best-price: var(--page);
+  --best-price-bg: var(--stock);
+}
+
+.nord {
+  --page: #2e3440;
+  --panel: #2e3440;
+  --raised: #3b4252;
+  --border: #3b4252;
+  --hover: #3b4252;
+  --button: var(--raised);
+  --text: #d8dee9;
+  --muted: #d8dee9;
+  --link: #88c0d0;
+  --accent: #88c0d0;
+  --stock: #a3be8c;
+  --incoming: #ebcb8b;
+  --price: var(--stock);
+  --price-bg: color-mix(in srgb, var(--stock) 12%, var(--panel));
+  --incoming-bg: color-mix(in srgb, var(--incoming) 12%, var(--panel));
+  --best-price: var(--page);
+  --best-price-bg: var(--stock);
+}
+
+.radix-lime {
+  --page: #111111;
+  --panel: #191919;
+  --raised: #222222;
+  --border: #313131;
+  --hover: #2a2a2a;
+  --button: var(--raised);
+  --text: #eeeeee;
+  --muted: #b4b4b4;
+  --link: var(--text);
+  --accent: #bdee63;
+  --stock: var(--accent);
+  --incoming: #ffc53d;
+  --price: var(--stock);
+  --price-bg: color-mix(in srgb, var(--stock) 12%, var(--panel));
+  --incoming-bg: color-mix(in srgb, var(--incoming) 12%, var(--panel));
+  --best-price: var(--page);
+  --best-price-bg: var(--stock);
+}
+
+.github-dark {
+  --page: #0d1117;
+  --panel: #0d1117;
+  --raised: #151b23;
+  --border: #2f3742;
+  --hover: #151b23;
+  --button: #212830;
+  --text: #f0f6fc;
+  --muted: #b7bdc8;
+  --link: #79c0ff;
+  --accent: #a5d6ff;
+  --stock: #56d364;
+  --incoming: #f2cc60;
+  --price: var(--stock);
+  --price-bg: color-mix(in srgb, var(--stock) 12%, var(--panel));
+  --incoming-bg: color-mix(in srgb, var(--incoming) 12%, var(--panel));
+  --best-price: var(--price);
+  --best-price-bg: var(--price-bg);
+}
+
+.catppuccin-mocha {
+  --page: #11111b;
+  --panel: #1e1e2e;
+  --raised: #181825;
+  --border: #313244;
+  --hover: #313244;
+  --button: var(--raised);
+  --text: #cdd6f4;
+  --muted: #a6adc8;
+  --link: #b4befe;
+  --accent: #cba6f7;
+  --stock: #a6e3a1;
+  --incoming: #fab387;
+  --price: var(--page);
+  --price-bg: var(--stock);
+  --incoming-price: var(--page);
+  --incoming-bg: var(--incoming);
+  --best-price: var(--price);
+  --best-price-bg: var(--price-bg);
+}
+
+.gruvbox-dark {
+  --page: #1d2021;
+  --panel: #282828;
+  --raised: #3c3836;
+  --border: #504945;
+  --hover: #3c3836;
+  --button: #32302f;
+  --text: #fbf1c7;
+  --muted: #d5c4a1;
+  --link: #ebdbb2;
+  --accent: #fabd2f;
+  --stock: #b8bb26;
+  --incoming: #fe9b52;
+  --price: var(--stock);
+  --price-bg: transparent;
+  --incoming-bg: transparent;
+  --best-price: var(--price);
+  --best-price-bg: var(--price-bg);
+}

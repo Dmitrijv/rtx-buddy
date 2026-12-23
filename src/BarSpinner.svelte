@@ -9,7 +9,7 @@
     margin: 0 2px;
     width: 6px;
     height: 20px;
-    background: #8baa62;
+    background: var(--accent);
     animation: stretch 1.2s infinite ease-in-out;
   }
 

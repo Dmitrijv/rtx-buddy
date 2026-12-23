@@ -23,13 +23,9 @@
     return variant || name;
   }
 
-  function formatRestock(date, days) {
-    if (!date) {
-      return "";
-    }
-
+  function formatDays(days) {
     const unit = days === 1 ? "day" : "days";
-    return `${date} (${days} ${unit})`;
+    return `(${days} ${unit})`;
   }
 </script>
 
@@ -45,12 +41,12 @@
 
   <tbody>
     {#each cards as { url, name, price, status, restockDate, restockDays, source }}
-      <tr>
+      <tr class:incoming={status === INCOMING}>
         <td>
-          <strong class:incoming={status === INCOMING}>{sek.format(price)}</strong>
+          <strong>{sek.format(price)}</strong>
 
           {#if restockDate}
-            <small class="mobile">{formatRestock(restockDate, restockDays)}</small>
+            <small class="mobile">{restockDate} <span>{formatDays(restockDays)}</span></small>
           {/if}
         </td>
 
@@ -58,15 +54,19 @@
           <a href={url} title={name}>{modelName(name)}</a>
         </td>
 
-        <td class="date">{formatRestock(restockDate, restockDays)}</td>
+        <td class="date">
+          {#if restockDate}
+            {restockDate} <span>{formatDays(restockDays)}</span>
+          {/if}
+        </td>
 
-        <td>
+        <td class="shop">
           <a class="source" href={url}>
             {#if shopNames[source]}
               {shopNames[source]}
             {:else}
               <img
-                class:prisjakt={source === "prisjakt"}
+                class={source}
                 src={`image/svg/logo-${source}.svg`}
                 alt={source}
               />
@@ -91,17 +91,31 @@
   }
 
   th, td {
-    border-bottom: 1px solid #e5e9ec;
-    padding: 8px 12px;
+    padding: 10px 14px;
     white-space: nowrap;
   }
 
   th {
-    color: #516170;
+    background: var(--raised);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  td {
+    height: 47px;
+    border-top: 1px solid var(--border);
   }
 
   tbody tr:hover {
-    background: #f7fafb;
+    background: var(--hover);
+    box-shadow: inset 3px 0 var(--stock);
+  }
+
+  tbody tr.incoming:hover {
+    box-shadow: inset 3px 0 var(--incoming);
   }
 
   .model {
@@ -111,24 +125,48 @@
   }
 
   strong {
-    background: #e3f3df;
-    color: #285d26;
-    padding: 3px 6px;
+    display: inline-block;
+    min-width: 72px;
+    padding: 3px 7px;
     border-radius: 4px;
+    color: var(--price);
+    background: var(--price-bg);
+    font-family: var(--numbers);
+    text-align: center;
   }
 
-  .incoming {
-    color: #815000;
-    background: #fff0c9;
+  tbody tr:first-child:not(.incoming) strong {
+    color: var(--best-price);
+    background: var(--best-price-bg);
+  }
+
+  .incoming strong {
+    color: var(--incoming-price);
+    background: var(--incoming-bg);
+  }
+
+  td.date {
+    min-width: 177px;
+    font-size: 14px;
+  }
+
+  .date span {
+    color: var(--muted);
+  }
+
+  .shop {
+    min-width: 127px;
   }
 
   a {
     text-decoration: none;
-    color: #14528e;
+    color: var(--link);
   }
 
   a:hover {
+    color: var(--accent);
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .source {
@@ -139,22 +177,52 @@
   small {
     display: block;
     font-weight: normal;
-    color: #526170;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
     margin-top: 3px;
   }
 
   img {
+    display: block;
     max-height: 18px;
-    max-width: 72px;
-    vertical-align: middle;
+    max-width: 76px;
+  }
+
+  /* These logos have dark lettering on a transparent background. */
+  .inet, .komplett, .multitech, .elgiganten, .compliq {
+    background: #fbfbfb;
+    border-radius: 3px;
+    padding: 2px 4px;
+    max-height: 21px;
+    max-width: 81px;
+  }
+
+  .pricerunner {
+    filter: brightness(1.65);
   }
 
   .prisjakt {
     background: #00addb;
+    border-radius: 3px;
   }
 
   .mobile {
     display: none;
+  }
+
+  @media (max-width: 760px) {
+    th, td {
+      padding-inline: 9px;
+    }
+
+    td.date {
+      min-width: 164px;
+    }
+
+    .shop {
+      min-width: 113px;
+    }
   }
 
   /* On small screens the restock date sits below the price. */
@@ -163,16 +231,56 @@
       display: none;
     }
 
-    .mobile {
+    .mobile, .mobile span {
       display: block;
     }
 
+    .model {
+      font-size: 14px;
+    }
+
+    th {
+      height: 40px;
+    }
+
+    strong {
+      min-width: 74px;
+      line-height: 21px;
+    }
+  }
+
+  @media (max-width: 540px) {
     th, td {
-      padding: 8px 5px;
+      padding-inline: 6px;
+    }
+
+    .model {
+      font-size: 13px;
+    }
+
+    .shop {
+      min-width: 0;
+    }
+
+    .shop img {
+      max-width: 72px;
     }
 
     .source {
       font-size: 0.8rem;
+    }
+
+    .shop small {
+      white-space: normal;
+      max-width: 80px;
+      font-size: 11px;
+    }
+
+    strong {
+      min-width: 65px;
+      font-size: 14px;
+      line-height: 20px;
+      padding: 3px 4px;
     }
   }
 </style>

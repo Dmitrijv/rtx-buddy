@@ -101,7 +101,7 @@
         <span class="warning" role="status" tabindex="0">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3 22 21H2Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-            <path d="M12 9v5m0 3v.5" stroke="white" stroke-width="2" stroke-linecap="round" />
+            <path d="M12 9v5m0 3v.5" stroke="var(--panel)" stroke-width="2" stroke-linecap="round" />
           </svg>
           <span role="tooltip">Couldn’t reach {unavailableShops}.</span>
         </span>
@@ -116,6 +116,10 @@
         {#if loading}
           <BarSpinner />
         {:else}
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7" />
+          </svg>
           {lastUpdated || "Retry"}
         {/if}
       </button>
@@ -138,37 +142,65 @@
 </main>
 
 <style>
-  header, main {
-    background: white;
-    box-shadow: 0 2px 6px #20304012;
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
   }
 
   .summary, main {
-    max-width: 860px;
+    width: min(860px, 100% - 40px);
     margin: auto;
   }
 
   .summary, .counts, .refresh {
     display: flex;
     align-items: center;
-    gap: 1rem;
   }
 
   .summary {
-    padding: 12px;
+    min-height: 66px;
+    padding: 14px 0;
+    gap: 24px;
   }
 
   h1 {
     margin: 0;
-    font-size: 1.4rem;
+    font: 750 22px/1.35 system-ui, sans-serif;
+    letter-spacing: -0.7px;
+  }
+
+  h1::before {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 0.76em;
+    margin: 0 10px 0 2px;
+    background: var(--accent);
+    transform: skew(-15deg);
   }
 
   .counts {
-    color: #387631;
+    gap: 16px;
+    color: var(--stock);
+    font-size: 14px;
   }
 
-  .incoming, .warning {
-    color: #956009;
+  .counts strong {
+    font-weight: 600;
+  }
+
+  .counts strong::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 7px 2px 0;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .incoming {
+    color: var(--incoming);
   }
 
   .refresh {
@@ -181,19 +213,22 @@
     display: flex;
     align-items: center;
     align-self: stretch;
+    color: #f0c683;
     cursor: help;
   }
 
   [role="tooltip"] {
     position: absolute;
+    z-index: 1;
     top: 100%;
     right: 0;
     width: max-content;
     max-width: min(300px, 100vw - 24px);
     padding: 6px 10px;
+    border: 1px solid var(--button);
     border-radius: 5px;
-    background: #26394a;
-    color: white;
+    background: var(--raised);
+    color: var(--text);
     font-size: 0.875rem;
     opacity: 0;
     pointer-events: none;
@@ -205,20 +240,33 @@
   }
 
   button {
-    border: 0;
-    border-radius: 5px;
-    background: #f1f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--button);
+    border-radius: 8px;
+    background: var(--button);
     color: inherit;
-    font: inherit;
-    font-variant-numeric: tabular-nums;
-    width: 84px;
+    font: 14px/1.4 var(--numbers);
+    width: calc(8ch + 44px);
     height: 34px;
     cursor: pointer;
   }
 
+  button svg {
+    margin-right: 7px;
+  }
+
+  button:hover {
+    color: var(--accent);
+  }
+
   main {
     margin-block: 20px;
-    border-radius: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
   }
 
   p {
@@ -227,22 +275,51 @@
   }
 
   [role="alert"] {
-    color: #a22d22;
+    color: #ffa599;
+  }
+
+  @media (max-width: 760px) {
+    .summary, main {
+      width: calc(100% - 24px);
+    }
+
+    .summary {
+      gap: 12px;
+    }
+  }
+
+  @media (max-width: 660px) {
+    .counts {
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    main {
+      margin-block: 12px;
+    }
   }
 
   @media (max-width: 540px) {
+    .summary, main {
+      width: calc(100% - 16px);
+    }
+
     .summary {
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
+      padding: 10px 2px;
     }
 
     .counts {
       order: 1;
       width: 100%;
+      min-height: 27px;
     }
+  }
 
-    main {
-      margin-block: 8px;
+  @media (max-width: 540px), (pointer: coarse) {
+    button {
+      min-height: 44px;
     }
   }
 </style>

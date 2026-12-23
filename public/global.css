@@ -1,11 +1,41 @@
+/* Explicit. The unused palettes live in src/theme-palettes.css. */
+:root {
+  color-scheme: dark;
+  --page: #171715;
+  --panel: #222222;
+  --raised: #2f2f2f;
+  --border: #373737;
+  --hover: #292929;
+  --button: #444341;
+  --text: #fef7ef;
+  --muted: #b6b3ae;
+  --link: var(--text);
+  --accent: #d7f47e;
+  --stock: var(--accent);
+  --incoming: var(--muted);
+  --price: var(--text);
+  --price-bg: var(--raised);
+  --incoming-price: var(--incoming);
+  --incoming-bg: var(--price-bg);
+  --best-price: var(--stock);
+  --best-price-bg: #3e422b;
+  --numbers: "Cascadia Mono", Consolas, monospace;
+}
+
 * {
   box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 body {
   margin: 0;
   overflow-y: scroll;
-  background: #f3f5f7;
-  color: #26394a;
+  background: var(--page);
+  color: var(--text);
   font: 15px/1.4 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
