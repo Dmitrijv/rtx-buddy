@@ -1,50 +1,38 @@
 <?php
 
-function getPages($urls) {
-
+function getPages(array $requests): array {
   $multi = curl_multi_init();
-  $channels = [];
 
-  // Loop through the URLs, create curl-handles
-  // and attach the handles to our multi-request
-  foreach ($urls as $url) {
-    $handle = curl_init();
-    curl_setopt($handle, CURLOPT_URL, $url);
-    curl_setopt($handle, CURLOPT_CUSTOMREQUEST, "GET");
-    curl_setopt($handle, CURLINFO_HEADER_OUT, true);
-    curl_setopt($handle, CURLOPT_REFERER, $url);
-    curl_setopt($handle, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($handle, CURLOPT_HTTPHEADER, array(
-      "Upgrade-Insecure-Requests: 1",
-      'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9',
-      'Accept-Encoding: br',
-      'Origin: '. $url,
-      'User-Agent: Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.164 Safari/537.36',
-    ));
-    curl_setopt($handle, CURLOPT_TIMEOUT, 5); //timeout in seconds
-
-    curl_multi_add_handle($multi, $handle);
-    $channels[$url] = $handle;
+  foreach ($requests as $request) {
+    curl_setopt_array($request, [
+      CURLOPT_RETURNTRANSFER => true,
+      CURLOPT_ENCODING => '',
+      CURLOPT_CONNECTTIMEOUT => 3,
+      CURLOPT_TIMEOUT => 8,
+      CURLOPT_FAILONERROR => true,
+      CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+    ]);
+    if (PHP_OS_FAMILY === 'Windows') {
+      curl_setopt($request, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+    }
+    curl_multi_add_handle($multi, $request);
   }
 
-  // While we're still active, execute curl
-  $running = null;
   do {
-    curl_multi_exec($multi, $running);
-  } while ($running);
+    $result = curl_multi_exec($multi, $running);
+    if ($running) curl_multi_select($multi);
+  } while ($running && $result === CURLM_OK);
 
-  // Loop through the channels and retrieve the received
-  // content, then remove the handle from the multi-handle
   $pages = [];
-  foreach ($channels as $channel) {
-    $content = curl_multi_getcontent($channel);
-    array_push($pages, $content);
-    curl_multi_remove_handle($multi, $channel);
+  foreach ($requests as $shop => $request) {
+    $body = curl_multi_getcontent($request);
+    $status = curl_getinfo($request, CURLINFO_RESPONSE_CODE);
+    if ($status === 200 && $body && !curl_errno($request)) {
+      $pages[$shop] = $body;
+    } else {
+      error_log("$shop request failed ($status) " . curl_error($request));
+    }
+    curl_multi_remove_handle($multi, $request);
   }
-
-  // Close the multi-handle and return our results
-  curl_multi_close($multi);
-
   return $pages;
-
 }
