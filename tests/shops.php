@@ -83,6 +83,20 @@ check(array_column($offers, 'price', 'source') == [
 
 check(end($offers)['restockDate'] === '2099-01-01', 'Expected deliveries follow available cards');
 
+// Page two can repeat an offer from page one before listing the remaining cards.
+$firstPage = $pages['csmegastore'];
+$secondPage = $firstPage . str_replace('/i/123', '/i/456', $firstPage);
+
+$offers = parseCards([
+  'csmegastore' => $firstPage,
+  'csmegastore (page 2)' => $secondPage,
+]);
+
+check(array_column($offers, 'url') === [
+  'https://csmegastore.se/i/123',
+  'https://csmegastore.se/i/456',
+], 'Merge both CS Megastore pages without duplicates');
+
 // Komplett lists both the card and a complete PC with the same card name.
 $product = [
   'name' => 'RTX 5090 OC',
@@ -102,6 +116,14 @@ $komplett = '<script type="application/ld+json">' . json_encode($list) . '</scri
 $offers = parseCards(['komplett' => $komplett]);
 
 check(array_column($offers, 'price') == [38990], 'Only standalone cards from Komplett');
+
+// Cover the other JSON-LD format, with mainEntity and no item wrapper.
+$product['offers']['url'] = 'https://sharkgaming.se/gpu';
+$catalog = ['mainEntity' => ['itemListElement' => [$product]]];
+$sharkgaming = '<script type="application/ld+json">' . json_encode($catalog) . '</script>';
+$offers = parseCards(['sharkgaming' => $sharkgaming]);
+
+check(array_column($offers, 'price', 'source') == ['sharkgaming' => 38990], 'Shark Gaming catalogue');
 
 // SweClockers columns 3, 4 and 5 point into the stock, retailer and condition lists below.
 $shopOffers = [
@@ -145,6 +167,23 @@ $netonnet = [
   'headline' => ['nodes' => [['value' => 'RTX 5090']]],
   'price' => ['price' => 34000],
 ];
+
+$incoming = $netonnet;
+$incoming['inventoryDetails']['internet'] = [
+  'status' => 2,
+  'hasIncomingStock' => true,
+  'incommingStockDeliveryDate' => '2099-01-02',
+];
+$unconfirmed = array_replace($primlogic, ['Obekraftat' => true]);
+
+$offers = parseCards([
+  'netonnet' => nextPage(['product' => $incoming]),
+  'primlogic' => json_encode(['docs' => [$unconfirmed]]),
+]);
+
+check(array_column($offers, 'restockDate', 'source') === [
+  'netonnet' => '2099-01-02',
+], 'Only show confirmed deliveries');
 
 $prisjakt = [
   'product' => [

@@ -60,31 +60,7 @@ function fetchWithPhpCurl(array $urls): array {
   $requests = [];
 
   foreach ($urls as $shop => $url) {
-    $request = curl_init($url);
-
-    curl_setopt_array($request, [
-      CURLOPT_RETURNTRANSFER => true,
-      CURLOPT_ENCODING => '',
-      CURLOPT_CONNECTTIMEOUT => 3,
-      CURLOPT_TIMEOUT => 8,
-      CURLOPT_FAILONERROR => true,
-      CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
-        . '(KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
-    ]);
-
-    if (PHP_OS_FAMILY === 'Windows') {
-      curl_setopt($request, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
-    }
-
-    if ($shop === 'cdon') {
-      curl_setopt($request, CURLOPT_HTTPHEADER, [
-        'Content-Type: application/json',
-        'market: SE',
-        'locale: sv-SE',
-      ]);
-      curl_setopt($request, CURLOPT_POSTFIELDS, cdonSearch());
-    }
-
+    $request = createPhpCurlRequest($shop, $url);
     curl_multi_add_handle($multi, $request);
     $requests[$shop] = $request;
   }
@@ -113,6 +89,35 @@ function fetchWithPhpCurl(array $urls): array {
   }
 
   return $pages;
+}
+
+function createPhpCurlRequest(string $shop, string $url): CurlHandle {
+  $request = curl_init($url);
+
+  curl_setopt_array($request, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_ENCODING => '',
+    CURLOPT_CONNECTTIMEOUT => 3,
+    CURLOPT_TIMEOUT => 8,
+    CURLOPT_FAILONERROR => true,
+    CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+      . '(KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  ]);
+
+  if (PHP_OS_FAMILY === 'Windows') {
+    curl_setopt($request, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+  }
+
+  if ($shop === 'cdon') {
+    curl_setopt($request, CURLOPT_HTTPHEADER, [
+      'Content-Type: application/json',
+      'market: SE',
+      'locale: sv-SE',
+    ]);
+    curl_setopt($request, CURLOPT_POSTFIELDS, cdonSearch());
+  }
+
+  return $request;
 }
 
 function finishSystemCurlRequests(array $jobs): array {

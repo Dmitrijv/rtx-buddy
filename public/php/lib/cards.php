@@ -11,18 +11,12 @@ final class Cards {
     string $source,
     string $name,
     string $url,
-    $price,
+    mixed $price,
     ?string $restock = null
   ): void {
     $name = trim(preg_replace('/\s+/u', ' ', $name));
 
-    if (!preg_match('/\bRTX[ ™-]*5090\b/iu', $name)) {
-      return;
-    }
-
-    // Search results also include laptops and accessories with the GPU in the title.
-    $excluded = '/\b(AI BOX|XG Mobile|laptop|vattenblock|GPU[- ]block|backplate|riser|kabel)\b/i';
-    if (preg_match($excluded, $name)) {
+    if (!$this->isDesktopRtx5090($name)) {
       return;
     }
 
@@ -34,15 +28,9 @@ final class Cards {
       return;
     }
 
-    $card = [
-      'source' => $source,
-      'name' => $name,
-      'url' => $url,
-      'price' => round($price, 2),
-      'status' => self::IN_STOCK,
-      'restockDate' => '',
-      'restockDays' => '',
-    ];
+    $status = self::IN_STOCK;
+    $restockDate = '';
+    $restockDays = '';
 
     if ($restock !== null) {
       $zone = new DateTimeZone('Europe/Stockholm');
@@ -53,13 +41,32 @@ final class Cards {
         return;
       }
 
-      $card['status'] = self::INCOMING;
-      $card['restockDate'] = $date->format('Y-m-d');
-      $card['restockDays'] = $today->diff($date)->days;
+      $status = self::INCOMING;
+      $restockDate = $date->format('Y-m-d');
+      $restockDays = $today->diff($date)->days;
     }
 
     // Shops can share a SweClockers URL. Only deduplicate within the same shop.
-    $this->offers["$source $url"] = $card;
+    $this->offers["$source $url"] = [
+      'source' => $source,
+      'name' => $name,
+      'url' => $url,
+      'price' => round($price, 2),
+      'status' => $status,
+      'restockDate' => $restockDate,
+      'restockDays' => $restockDays,
+    ];
+  }
+
+  private function isDesktopRtx5090(string $name): bool {
+    if (!preg_match('/\bRTX[ ™-]*5090\b/iu', $name)) {
+      return false;
+    }
+
+    // Search results also include laptops and accessories with the GPU in the title.
+    $excluded = '/\b(AI BOX|XG Mobile|laptop|vattenblock|GPU[- ]block|backplate|riser|kabel)\b/i';
+
+    return !preg_match($excluded, $name);
   }
 
   private function parseRestockDate(string $restock, DateTimeZone $zone): ?DateTimeImmutable {

@@ -28,7 +28,7 @@ The [Pages site](https://dmitrijv.github.io/rtx-buddy/) checks the JSON file eve
 
 When self-hosted, [App.svelte](src/App.svelte) calls [php/cards.php](public/php/cards.php) on page load, every 30 seconds and when you click the refresh button. PHP shares a 30-second cache across visitors.
 
-Both deployments use [`fetchSnapshot()`](public/php/shops.php). `shopUrls()` supplies the URLs and [`getPages()`](public/php/lib/multi_curl.php) fetches them in parallel. [`parseCards()`](public/php/shops.php) uses each shop's key to pick its parser.
+Both deployments use [`fetchSnapshot()`](public/php/shops.php). `shopUrls()` lists the requests by shop name. [`getPages()`](public/php/lib/multi_curl.php) fetches them in parallel and keeps those names so `parseCards()` can call the right parser.
 
 Each parser passes offers to [`Cards::add()`](public/php/lib/cards.php), which filters out unrelated products, checks restock dates and removes duplicates within a shop. `Cards::sorted()` sets the row order for [GpuTable.svelte](src/GpuTable.svelte).
 
@@ -36,7 +36,9 @@ The PHP endpoint returns the offers as JSON. App.svelte reads the update time fr
 
 ## Update a shop
 
-Find the shop in [shops.php](public/php/shops.php) and follow its parser into [source/](public/php/source). For example, Webhallen's URL is in `shopUrls()`, its stock and price checks are in [`webhallen()`](public/php/source/api.php), and its sample response is in [tests/shops.php](tests/shops.php).
+Open the shop's file in [source/](public/php/source). For example, [webhallen.php](public/php/source/webhallen.php) has the search URL followed by `addWebhallenCards()`, which checks stock and reads prices. The sample response is in [tests/shops.php](tests/shops.php).
+
+[Primlogic and Multitech](public/php/source/primlogic_multitech.php) share a parser, as do [Komplett and Shark Gaming](public/php/source/komplett_sharkgaming.php).
 
 Listings marked "via SweClockers" link to its price comparison page. CS Megastore uses system curl on Linux (`/usr/bin/curl`) and Windows. CDON and Compu-mail also use it on Windows. PHP cURL handles these requests if system curl is unavailable.
 

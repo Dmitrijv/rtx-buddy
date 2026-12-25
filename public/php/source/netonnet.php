@@ -1,27 +1,29 @@
 <?php
 
-function netonnet(Cards $cards, Dom\HTMLDocument $page): void {
+const NETONNET_URL = 'https://www.netonnet.se/search?query=RTX%205090';
+
+function addNetonnetCards(Cards $cards, Dom\HTMLDocument $page): void {
   foreach (nextData($page, 'product') as $item) {
     $path = $item['canonicalUrl'] ?? '';
     if (!str_contains($path, '/grafikkort/')) {
       continue;
     }
 
-    $stock = $item['inventoryDetails']['internet'];
-    $restock = null;
+    // NetOnNet spells the delivery field "incomming".
+    $stock = $item['inventoryDetails']['internet'] ?? [];
+    $inStock = ($stock['status'] ?? null) === 1;
+    $delivery = $stock['incommingStockDeliveryDate'] ?? null;
+    $confirmedDelivery = $delivery && !empty($stock['hasIncomingStock']);
 
-    // NetOnNet uses status 1 for online stock and spells the delivery field "incomming".
-    if ($stock['status'] !== 1) {
-      if (!$stock['hasIncomingStock'] || !$stock['incommingStockDeliveryDate']) {
-        continue;
-      }
-
-      $restock = $stock['incommingStockDeliveryDate'];
+    if (!$inStock && !$confirmedDelivery) {
+      continue;
     }
 
     $name = $item['headline']['nodes'][0]['value'];
     $url = 'https://www.netonnet.se' . $path;
+    $price = $item['price']['price'];
+    $restock = $inStock ? null : $delivery;
 
-    $cards->add('netonnet', $name, $url, $item['price']['price'], $restock);
+    $cards->add('netonnet', $name, $url, $price, $restock);
   }
 }

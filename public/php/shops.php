@@ -1,12 +1,21 @@
 <?php
 
 require_once __DIR__ . '/lib/cards.php';
+require_once __DIR__ . '/lib/html.php';
 require_once __DIR__ . '/lib/multi_curl.php';
 require_once __DIR__ . '/lib/next.php';
-require_once __DIR__ . '/source/api.php';
-require_once __DIR__ . '/source/comparisons.php';
-require_once __DIR__ . '/source/html.php';
+
+require_once __DIR__ . '/source/webhallen.php';
+require_once __DIR__ . '/source/primlogic_multitech.php';
+require_once __DIR__ . '/source/cdon.php';
+require_once __DIR__ . '/source/komplett_sharkgaming.php';
 require_once __DIR__ . '/source/netonnet.php';
+require_once __DIR__ . '/source/compliq.php';
+require_once __DIR__ . '/source/compumail.php';
+require_once __DIR__ . '/source/csmegastore.php';
+require_once __DIR__ . '/source/sweclockers.php';
+require_once __DIR__ . '/source/prisjakt.php';
+require_once __DIR__ . '/source/pricerunner.php';
 
 function fetchSnapshot(): ?array {
   $updated = time();
@@ -25,28 +34,28 @@ function fetchSnapshot(): ?array {
   ];
 }
 
-// getPages() keeps these keys so parseCards() can pick the parser for each response.
+// getPages() keeps these names as keys so parseCards() can identify each response.
 function shopUrls(): array {
-  $compumailFilter = rawurlencode('{"A00247":["NVIDIA GeForce RTX 5090"]}');
-  $csMegastore = 'https://csmegastore.se/l/5444/alla-grafikkort?sq=rtx%205090&csstock=1';
-
   return [
-    'webhallen' => 'https://www.webhallen.com/api/productdiscovery/search/rtx%205090',
-    'primlogic' => 'https://api.primlogic.se/products?search=rtx%205090&limit=100',
-    'multitech' => 'https://api.multitech.se/products?search=rtx%205090&limit=100',
-    'cdon' => 'https://search-bff.cdon.se/search/v2/result',
+    // Shop APIs
+    'webhallen' => WEBHALLEN_URL,
+    'primlogic' => PRIMLOGIC_URL,
+    'multitech' => MULTITECH_URL,
+    'cdon' => CDON_URL,
 
-    'komplett' => 'https://www.komplett.se/search?q=5090',
-    'netonnet' => 'https://www.netonnet.se/search?query=RTX%205090',
-    'sharkgaming' => 'https://sharkgaming.se/datorkomponenter/grafikkort',
-    'compliq' => 'https://shop.compliq.se/search/ps_90?ffd=l-c-100095_36132&kw=rtx+5090',
-    'compumail' => "https://compu-mail.se/sv/category/komponenter/grafikkort/nvidiagrafikkort?filters=$compumailFilter",
-    'csmegastore' => $csMegastore,
-    'csmegastore (page 2)' => "$csMegastore&page=2",
+    // Shop pages
+    'komplett' => KOMPLETT_URL,
+    'netonnet' => NETONNET_URL,
+    'sharkgaming' => SHARKGAMING_URL,
+    'compliq' => COMPLIQ_URL,
+    'compumail' => compumailUrl(),
+    'csmegastore' => CSMEGASTORE_URL,
+    'csmegastore (page 2)' => CSMEGASTORE_PAGE_2_URL,
 
-    'sweclockers' => 'https://priser.sweclockers.com/api/public/katalog/kategori?slug=grafikkort&market=se&model=rtx-5090',
-    'prisjakt' => 'https://www.prisjakt.nu/s/grafikkort-5090/',
-    'pricerunner' => 'https://www.pricerunner.se/cl/37/Grafikkort?attr_60534072=100018407&onlyInStock=true',
+    // Price comparison sites
+    'sweclockers' => SWECLOCKERS_URL,
+    'prisjakt' => PRISJAKT_URL,
+    'pricerunner' => PRICERUNNER_URL,
   ];
 }
 
@@ -56,22 +65,19 @@ function parseCards(array $pages): array {
   foreach ($pages as $shop => $body) {
     try {
       match ($shop) {
-        // Shop APIs
-        'webhallen' => webhallen($cards, json_decode($body, true)),
-        'primlogic', 'multitech' => distributor($cards, $shop, json_decode($body, true)),
-        'cdon' => cdon($cards, json_decode($body, true)),
+        'webhallen' => addWebhallenCards($cards, json_decode($body, true)),
+        'primlogic', 'multitech' => addDistributorCards($cards, $shop, json_decode($body, true)),
+        'cdon' => addCdonCards($cards, json_decode($body, true)),
 
-        // Shop pages
-        'komplett', 'sharkgaming' => productCatalog($cards, $shop, html($body)),
-        'netonnet' => netonnet($cards, html($body)),
-        'compliq' => compliq($cards, html($body)),
-        'compumail' => compumail($cards, html($body)),
-        'csmegastore', 'csmegastore (page 2)' => csMegastore($cards, html($body)),
+        'komplett', 'sharkgaming' => addCatalogCards($cards, $shop, html($body)),
+        'netonnet' => addNetonnetCards($cards, html($body)),
+        'compliq' => addCompliqCards($cards, html($body)),
+        'compumail' => addCompumailCards($cards, html($body)),
+        'csmegastore', 'csmegastore (page 2)' => addCsMegastoreCards($cards, html($body)),
 
-        // Price comparison sites
-        'sweclockers' => sweclockers($cards, json_decode($body, true)),
-        'prisjakt' => prisjakt($cards, html($body)),
-        'pricerunner' => priceRunner($cards, html($body)),
+        'sweclockers' => addSweclockersCards($cards, json_decode($body, true)),
+        'prisjakt' => addPrisjaktCards($cards, html($body)),
+        'pricerunner' => addPriceRunnerCards($cards, html($body)),
       };
     } catch (Throwable $error) {
       // One shop changing its response format shouldn't hide the other offers.

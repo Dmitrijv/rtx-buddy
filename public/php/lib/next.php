@@ -1,6 +1,26 @@
 <?php
 
 function nextData(Dom\HTMLDocument $page, string $key): Generator {
+  $stream = nextDataStream($page);
+
+  // Each record starts with an ID, for example af:{"product":{...}}.
+  $field = '"' . $key . '":';
+
+  foreach (explode("\n", $stream) as $line) {
+    if (!str_contains($line, $field)) {
+      continue;
+    }
+
+    [, $json] = explode(':', $line, 2);
+    $record = json_decode($json, true);
+
+    if (is_array($record)) {
+      yield from nestedObjects($record, $key);
+    }
+  }
+}
+
+function nextDataStream(Dom\HTMLDocument $page): string {
   $prefix = 'self.__next_f.push(';
   $stream = '';
 
@@ -20,21 +40,7 @@ function nextData(Dom\HTMLDocument $page, string $key): Generator {
     }
   }
 
-  // Each record starts with an ID, for example af:{"product":{...}}.
-  $field = '"' . $key . '":';
-
-  foreach (explode("\n", $stream) as $line) {
-    if (!str_contains($line, $field)) {
-      continue;
-    }
-
-    [, $json] = explode(':', $line, 2);
-    $record = json_decode($json, true);
-
-    if (is_array($record)) {
-      yield from nestedObjects($record, $key);
-    }
-  }
+  return $stream;
 }
 
 function nestedObjects(array $data, string $key): Generator {
