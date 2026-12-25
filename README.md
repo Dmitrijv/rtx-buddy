@@ -2,6 +2,8 @@
 
 Tracks desktop RTX 5090 prices in Sweden. In-stock listings come first, sorted by price in SEK. Incoming cards follow by restock date. Comparison sites can list the same offer as a shop.
 
+[View prices on GitHub Pages](https://dmitrijv.github.io/rtx-buddy/)
+
 ![RTX Buddy showing RTX 5090 prices in SEK and upcoming restock dates](docs/preview.png)
 
 ## Self-hosting (default)
